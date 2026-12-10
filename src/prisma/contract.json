@@ -4,8 +4,12 @@
   "target": "postgres",
   "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
   "roots": {
-    "Post": {
-      "model": "Post",
+    "Expense": {
+      "model": "Expense",
+      "namespace": "public"
+    },
+    "ExpenseSplit": {
+      "model": "ExpenseSplit",
       "namespace": "public"
     },
     "User": {
@@ -17,22 +21,8 @@
     "namespaces": {
       "public": {
         "models": {
-          "Post": {
+          "Expense": {
             "fields": {
-              "authorId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "content": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -50,6 +40,13 @@
                   "kind": "scalar"
                 }
               },
+              "paidById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "title": {
                 "nullable": false,
                 "type": {
@@ -57,24 +54,21 @@
                   "kind": "scalar"
                 }
               },
-              "updatedAt": {
+              "totalAmount": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 3
-                  }
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
                 }
               }
             },
             "relations": {
-              "author": {
+              "paidBy": {
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "authorId"
+                    "paidById"
                   ],
                   "targetFields": [
                     "id"
@@ -84,31 +78,163 @@
                   "model": "User",
                   "namespace": "public"
                 }
+              },
+              "splits": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "expenseId"
+                  ]
+                },
+                "to": {
+                  "model": "ExpenseSplit",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
               "fields": {
-                "authorId": {
-                  "column": "authorId"
-                },
-                "content": {
-                  "column": "content"
-                },
                 "createdAt": {
                   "column": "createdAt"
                 },
                 "id": {
                   "column": "id"
                 },
+                "paidById": {
+                  "column": "paidById"
+                },
                 "title": {
                   "column": "title"
                 },
-                "updatedAt": {
-                  "column": "updatedAt"
+                "totalAmount": {
+                  "column": "totalAmount"
                 }
               },
               "namespaceId": "public",
-              "table": "Post"
+              "table": "Expense"
+            }
+          },
+          "ExpenseSplit": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "creditorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "debtorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "expenseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "settled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "creditor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "creditorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "debtor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "debtorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "expense": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "expenseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Expense",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "creditorId": {
+                  "column": "creditorId"
+                },
+                "debtorId": {
+                  "column": "debtorId"
+                },
+                "expenseId": {
+                  "column": "expenseId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "settled": {
+                  "column": "settled"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ExpenseSplit"
             }
           },
           "User": {
@@ -138,24 +264,21 @@
                 }
               },
               "name": {
-                "nullable": true,
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
-              "updatedAt": {
+              "password": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 3
-                  }
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "username": {
-                "nullable": true,
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -163,18 +286,48 @@
               }
             },
             "relations": {
-              "posts": {
+              "owedSplits": {
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
                     "id"
                   ],
                   "targetFields": [
-                    "authorId"
+                    "debtorId"
                   ]
                 },
                 "to": {
-                  "model": "Post",
+                  "model": "ExpenseSplit",
+                  "namespace": "public"
+                }
+              },
+              "owedToSplits": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "creditorId"
+                  ]
+                },
+                "to": {
+                  "model": "ExpenseSplit",
+                  "namespace": "public"
+                }
+              },
+              "paidExpenses": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "paidById"
+                  ]
+                },
+                "to": {
+                  "model": "Expense",
                   "namespace": "public"
                 }
               }
@@ -193,8 +346,8 @@
                 "name": {
                   "column": "name"
                 },
-                "updatedAt": {
-                  "column": "updatedAt"
+                "password": {
+                  "column": "password"
                 },
                 "username": {
                   "column": "username"
@@ -213,18 +366,8 @@
       "public": {
         "entries": {
           "table": {
-            "Post": {
+            "Expense": {
               "columns": {
-                "authorId": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "nullable": false
-                },
-                "content": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -246,31 +389,33 @@
                   },
                   "nullable": false
                 },
+                "paidById": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
                 "title": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "updatedAt": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "dataType": "pg/timestamptz",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
+                "totalAmount": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Post_authorId_idx_e47547ed"
+                    "name": "Expense_paidById_idx_406e50ef"
                   },
                   "source": {
                     "columns": [
-                      "authorId"
+                      "paidById"
                     ],
                     "namespaceId": "public",
-                    "tableName": "Post"
+                    "tableName": "Expense"
                   },
                   "target": {
                     "columns": [
@@ -284,10 +429,144 @@
               "indexes": [
                 {
                   "columns": [
-                    "authorId"
+                    "paidById"
                   ],
-                  "name": "Post_authorId_idx_e47547ed",
-                  "prefix": "Post_authorId_idx",
+                  "name": "Expense_paidById_idx_406e50ef",
+                  "prefix": "Expense_paidById_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "ExpenseSplit": {
+              "columns": {
+                "amount": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": false
+                },
+                "creditorId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "debtorId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "expenseId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "settled": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ExpenseSplit_creditorId_idx_cd0f9f23"
+                  },
+                  "source": {
+                    "columns": [
+                      "creditorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ExpenseSplit"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ExpenseSplit_debtorId_idx_bc531453"
+                  },
+                  "source": {
+                    "columns": [
+                      "debtorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ExpenseSplit"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ExpenseSplit_expenseId_idx_69d413fa"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "expenseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ExpenseSplit"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Expense"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "creditorId"
+                  ],
+                  "name": "ExpenseSplit_creditorId_idx_cd0f9f23",
+                  "prefix": "ExpenseSplit_creditorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "debtorId"
+                  ],
+                  "name": "ExpenseSplit_debtorId_idx_bc531453",
+                  "prefix": "ExpenseSplit_debtorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "expenseId"
+                  ],
+                  "name": "ExpenseSplit_expenseId_idx_69d413fa",
+                  "prefix": "ExpenseSplit_expenseId_idx",
                   "unique": false
                 }
               ],
@@ -329,20 +608,17 @@
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": true
+                  "nullable": false
                 },
-                "updatedAt": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "dataType": "pg/timestamptz",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
+                "password": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 },
                 "username": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": true
+                  "nullable": false
                 }
               },
               "foreignKeys": [],
@@ -357,6 +633,11 @@
                   "columns": [
                     "email"
                   ]
+                },
+                {
+                  "columns": [
+                    "username"
+                  ]
                 }
               ]
             }
@@ -366,84 +647,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e"
-  },
-  "execution": {
-    "executionHash": "0088c17d621b020e0cc8901da283a90c4aafcd616a9f7a4974e3d38b2f989d91",
-    "mutations": {
-      "defaults": [
-        {
-          "onCreate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "ref": {
-            "entry": "Post",
-            "field": "createdAt",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "onUpdate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "ref": {
-            "entry": "Post",
-            "field": "updatedAt",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "ref": {
-            "entry": "User",
-            "field": "createdAt",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "onUpdate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "ref": {
-            "entry": "User",
-            "field": "updatedAt",
-            "namespace": "public"
-          }
-        }
-      ]
-    }
+    "storageHash": "0e1a0ba884d45029afa9fd201e8e65c8bd26491518ac0da6a609bd8e867fc35c"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

@@ -1,4 +1,23 @@
 {
+  "name": "evenlyapi",
+  "version": "1.0.0",
+  "description": "It is an API to manage and split expenses efficiently",
+  "homepage": "https://github.com/SarthakRoy77/evenlyAPI#readme",
+  "bugs": {
+    "url": "https://github.com/SarthakRoy77/evenlyAPI/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SarthakRoy77/evenlyAPI.git"
+  },
+  "license": "ISC",
+  "author": "Sarthak Roy",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "contract:emit": "prisma contract emit",
+    "start": "node server.js"
+  },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.0-rc.28",
     "@prisma/orm-framework": "^8.0.0-rc.28",
@@ -7,15 +26,14 @@
     "@prisma/orm-toolchain": "^8.0.0-rc.28",
     "@types/pg": "^8.23.1",
     "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "temporal-polyfill": "^1.0.9",
+    "typescript": "^7.0.2",
     "zod": "^4.6.7"
-  },
-  "scripts": {
-    "contract:emit": "prisma contract emit"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

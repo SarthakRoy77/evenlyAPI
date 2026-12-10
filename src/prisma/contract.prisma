@@ -1,21 +1,35 @@
 // use prisma-8
 
 model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id           Int            @id @default(autoincrement())
+  email        String         @unique
+  username     String       @unique
+  password     String
+  name         String
+  createdAt    DateTime       @default(now())
+  paidExpenses Expense[]      @relation("ExpensePayer")
+  owedSplits   ExpenseSplit[] @relation("SplitDebtor")
+  owedToSplits ExpenseSplit[] @relation("SplitCreditor")
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+model Expense {
+  id          Int            @id @default(autoincrement())
+  title       String
+  totalAmount Float
+  paidById    Int
+  paidBy      User           @relation("ExpensePayer", fields: [paidById], references: [id])
+  splits      ExpenseSplit[]
+  createdAt   DateTime       @default(now())
+}
+
+model ExpenseSplit {
+  id          Int      @id @default(autoincrement())
+  expenseId   Int
+  expense     Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  debtorId    Int     
+  debtor      User     @relation("SplitDebtor", fields: [debtorId], references: [id])
+  creditorId  Int     
+  creditor    User     @relation("SplitCreditor", fields: [creditorId], references: [id])
+  amount      Float
+  settled     Boolean  @default(false)
 }
