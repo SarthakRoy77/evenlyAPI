@@ -13,6 +13,6 @@ export const loginSchema = z.object({
 });
 
 export const loginByIdSchema = z.object({
-    id: z.coerce.number().int().positive(),
+    id: z.coerce.number().int().positive().min(1, "The id should be greater than or equal to 1"),
     password: z.string().min(6).max(100, "The password should be a string (between 6 and 100 characters)")
 });
