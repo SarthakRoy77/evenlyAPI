@@ -1,35 +1,83 @@
 // use prisma-8
 
+enum SplitStatus {
+  UNSETTLED
+  SETTLED
+}
+
+enum GroupRole {
+  ADMIN = "ADMIN"
+  MEMBER= "MEMBER"
+}
+
 model User {
   id           Int            @id @default(autoincrement())
   email        String         @unique
-  username     String       @unique
+  username     String         @unique
   password     String
   name         String
   createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @default(now()) 
+  groups       GroupMember[]
   paidExpenses Expense[]      @relation("ExpensePayer")
   owedSplits   ExpenseSplit[] @relation("SplitDebtor")
   owedToSplits ExpenseSplit[] @relation("SplitCreditor")
 }
 
+model Group {
+  id        Int           @id @default(autoincrement())
+  name      String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @default(now())
+  members   GroupMember[]
+  expenses  Expense[]
+}
+
+model GroupMember {
+  id       Int       @id @default(autoincrement())
+  groupId  Int
+  group    Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   Int
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     GroupRole @default(MEMBER)
+  joinedAt DateTime  @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
 model Expense {
   id          Int            @id @default(autoincrement())
   title       String
-  totalAmount Float
+  totalAmount Decimal
+  currency    String         @default("USD")
+  groupId     Int?
+  group       Group?         @relation(fields: [groupId], references: [id], onDelete: SetNull)
   paidById    Int
-  paidBy      User           @relation("ExpensePayer", fields: [paidById], references: [id])
+  paidBy      User           @relation("ExpensePayer", fields: [paidById], references: [id], onDelete: Restrict)
   splits      ExpenseSplit[]
   createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @default(now())
+
+  @@index([paidById])
+  @@index([groupId])
 }
 
 model ExpenseSplit {
-  id          Int      @id @default(autoincrement())
-  expenseId   Int
-  expense     Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
-  debtorId    Int     
-  debtor      User     @relation("SplitDebtor", fields: [debtorId], references: [id])
-  creditorId  Int     
-  creditor    User     @relation("SplitCreditor", fields: [creditorId], references: [id])
-  amount      Float
-  settled     Boolean  @default(false)
+  id         Int         @id @default(autoincrement())
+  expenseId  Int
+  expense    Expense     @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  debtorId   Int
+  debtor     User        @relation("SplitDebtor", fields: [debtorId], references: [id], onDelete: Restrict)
+  creditorId Int
+  creditor   User        @relation("SplitCreditor", fields: [creditorId], references: [id], onDelete: Restrict)
+  amount     Decimal
+  status     SplitStatus @default(UNSETTLED)
+  settledAt  DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @default(now())
+
+  @@unique([expenseId, debtorId, creditorId])
+  @@index([debtorId, status])
+  @@index([creditorId, status])
 }

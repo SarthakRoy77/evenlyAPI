@@ -6,7 +6,7 @@ export const verifyToken = (req, res, next) => {
         return res.status(401).json({ message: "Unauthorized access. Please log in to continue." });
     }
 
-    req["verifiedData"] = jwt.verify(req.cookies.token, process.env.JWT_SECRET_KEY);
+    req.user = jwt.verify(req.cookies.token, process.env.JWT_SECRET_KEY);
     next();
 }
 catch (error) {
