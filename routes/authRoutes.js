@@ -33,6 +33,10 @@ router.post("/register", async (req, res) => {
     try {
         const { username, password, name, email } = req.body;
 
+        if (!username || !password || !name || !email) {
+            return res.status(400).json({ message: "All fields are required." });
+        }
+
         userSchema.parse({ email, username, name, password });
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -52,31 +56,35 @@ router.post("/register", async (req, res) => {
 
 router.post('/login', async (req, res) => {
     try {
+        if (req.cookies.token) {
+            return res.status(400).json({ message: "You are already logged in. Please log out first." });
+        }
+
         const {username, password} = req.body;
+
+        if (!username || !password) {
+            return res.status(400).json({ message: "Username and password are required." });
+        }
 
         loginSchema.parse({ username, password });
 
         const user = await db.orm.public.User.whereUnique({ username }).first();
 
         if (!user) {
-            return res.status(404).json({ message: "Username or password is incorrect. Please check your credentials." });
+            return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
         }
 
         const isPasswordValid = await bcrypt.compare(password, user.password);
 
         if (!isPasswordValid) {
-            return res.status(404).json({ message: "Username or password is incorrect. Please check your credentials." });
+            return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
         }
 
         const token = generateToken(user);
 
-        if (!token) {
-            return res.status(500).json({ message: "Error generating token. Please try again later" });
-        }
-
         res.cookie('token', token, COOKIE_OPTIONS);
         
-        res.status(201).json({ message: `Welcome ${user.name}`});
+        res.status(200).json({ message: `Welcome ${user.name}`});
 
     } catch (error) {
         return res.status(500).json({ message: `Error in POST /login ${error.message}` });
@@ -85,35 +93,53 @@ router.post('/login', async (req, res) => {
 
 router.post('/login/:id', async (req, res) => {
     try {
+        if (req.cookies.token) {
+            return res.status(400).json({ message: "You are already logged in. Please log out first." });
+        }   
         const { id } = req.params;
+
+        if (!id) {
+            return res.status(400).json({ message: "User ID is required in the URL parameters." });
+        }
+
         const { password } = req.body;
+
+        if (!password) {
+            return res.status(400).json({ message: "Password is required in the request body." });
+        }
 
         const credentials = loginByIdSchema.parse({ id, password });
 
         const user = await db.orm.public.User.whereUnique({ id: credentials.id }).first();
 
         if (!user) {
-            return res.status(404).json({ message: "Username or password is incorrect. Please check your credentials." });
+            return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
         }
 
         const isPasswordValid = await bcrypt.compare(password, user.password);
 
         if (!isPasswordValid) {
-            return res.status(404).json({ message: "Username or password is incorrect. Please check your credentials." });
+            return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
         }
 
         const token = generateToken(user);
 
-        if (!token) {
-            return res.status(500).json({ message: "Error generating token. Please try again later" });
-        }
-
         res.cookie('token', token, COOKIE_OPTIONS);
 
-        res.status(201).json({ message: `Welcome ${user.name}` });
+        res.status(200).json({ message: `Welcome ${user.name}` });
     } catch (error) {
         return res.status(500).json({ message: `Error in POST /login/:id ${error.message}` });
     }
+});
+
+router.delete('/logout', async (req, res) => {
+
+    if (!req.cookies.token) {
+        return res.status(400).json({ message: "No token found. You are not logged in." });
+    }
+
+    res.clearCookie('token', COOKIE_OPTIONS);
+    res.status(200).json({ message: "You have been logged out successfully." });
 });
 
 export { router };
