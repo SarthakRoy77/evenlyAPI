@@ -5,5 +5,5 @@ export const groupSchema = z.object({
 });
 
 export const deleteById = z.object({
-    id : z.number().int().positive().min(1, "The id should be greater than or equal to 1")
+    id : z.coerce.number().int().positive().min(1, "The id should be greater than or equal to 1")
 })

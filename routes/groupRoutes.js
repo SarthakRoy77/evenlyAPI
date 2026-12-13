@@ -40,7 +40,7 @@ groupRoutes.get('/group', verifyToken, async (req, res) => {
             .all();
 
         if (!allGroups || allGroups.length === 0) {
-            return res.status(404).json({ message: `You are not a part of any group. Make a group or ask an admin to be part of their group` });
+            return res.status(200).json({ message: `You are not a part of any group. Make a group or ask an admin to be part of their group`, allGroups: allGroups });
         }
 
         return res.status(200).json({ message: `All groups retrieved successfully`, allGroups });
@@ -66,7 +66,8 @@ groupRoutes.delete('/group/:id/leave', verifyToken, async (req, res) => {
         }
 
         const membership = await db.orm.public.GroupMember
-            .where((m) => m.groupId.eq(groupId).and(m.userId.eq(userId)))
+            .where((m) => m.groupId.eq(groupId))
+            .where((m) => m.userId.eq(userId))
             .first();
 
         if (!membership) {
@@ -75,7 +76,8 @@ groupRoutes.delete('/group/:id/leave', verifyToken, async (req, res) => {
 
         if (membership.role === 'ADMIN') {
             const admins = await db.orm.public.GroupMember
-                .where((m) => m.groupId.eq(groupId).and(m.role.eq('ADMIN')))
+                .where((m) => m.groupId.eq(groupId))
+                .where((m) => m.role.eq('ADMIN'))
                 .all();
 
             if (admins.length <= 1) {
@@ -86,7 +88,8 @@ groupRoutes.delete('/group/:id/leave', verifyToken, async (req, res) => {
         }
 
         await db.orm.public.GroupMember
-            .where((m) => m.groupId.eq(groupId).and(m.userId.eq(userId)))
+            .where((m) => m.groupId.eq(groupId))
+            .where((m) => m.userId.eq(userId))
             .delete();
 
         return res.status(200).json({ message: "You have left the group successfully." });
@@ -98,5 +101,46 @@ groupRoutes.delete('/group/:id/leave', verifyToken, async (req, res) => {
         return res.status(500).json({ message: `Error in DELETE /group/:id/leave ${error.message}` });
     }
 });
+
+groupRoutes.delete('/group/:id', verifyToken, async(req, res) => {
+    try {
+        const {id: groupId} = deleteById.parse(req.params);
+        const userId = req.user.id
+
+        const group = await db.orm.public.Group
+            .whereUnique({ id: groupId })
+            .first();
+
+        if (!group) {
+            return res.status(404).json({ message: "Group not found." });
+        }
+
+        const membership = await db.orm.public.GroupMember
+            .where((m) => m.groupId.eq(groupId))
+            .where((m) => m.userId.eq(userId))
+            .first();
+
+        if (!membership) {
+            return res.status(404).json({message : "You are not an member of this group "})
+        }
+
+        if (membership.role !== 'ADMIN') {
+            return res.status(403).json({message: 'You need to be a admin of the group to delete it'})
+        }
+
+        await db.orm.public.Group
+            .where({id: groupId})
+            .delete()
+
+        return res.status(200).json({message: `You successfully deleted the group`})
+        
+
+    } catch (error) {
+        if(error instanceof z.ZodError) {
+            return res.status(400).json({message: `Validation Failed ${error.message}`})
+        }
+        return res.status(500).json({message : `Error in DELETE /group/:id ${error.message}`})
+    }
+})
 
 export { groupRoutes };
