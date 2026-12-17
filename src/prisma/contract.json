@@ -734,7 +734,7 @@
                   "dataType": "pg/text",
                   "default": {
                     "kind": "literal",
-                    "value": "USD"
+                    "value": "INR"
                   },
                   "nullable": false
                 },
@@ -1332,7 +1332,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d2981ee47212f8c31268aaafc62696af9db31b3e982646a41bdd5741c501d86f"
+    "storageHash": "b8f97dd880395739f0f7ac5f87670aeb3e971d687ce2df8c3106a5bd50782c61"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

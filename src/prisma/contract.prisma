@@ -50,7 +50,7 @@ model Expense {
   id          Int            @id @default(autoincrement())
   title       String
   totalAmount Decimal
-  currency    String         @default("USD")
+  currency    String         @default("INR")
   groupId     Int?
   group       Group?         @relation(fields: [groupId], references: [id], onDelete: SetNull)
   paidById    Int
