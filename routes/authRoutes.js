@@ -69,7 +69,7 @@ router.post('/login', requiresBody, async (req, res) => {
 
         loginSchema.parse({ username, password });
 
-        const user = await db.orm.public.User.whereUnique({ username }).first();
+        const user = await db.orm.public.User.where({ username }).first();
 
         if (!user) {
             return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
@@ -115,7 +115,7 @@ router.post('/login/:id', requiresBody, async (req, res) => {
 
         const credentials = loginByIdSchema.parse({ id, password });
 
-        const user = await db.orm.public.User.whereUnique({ id: credentials.id }).first();
+        const user = await db.orm.public.User.where({ id: credentials.id }).first();
 
         if (!user) {
             return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });

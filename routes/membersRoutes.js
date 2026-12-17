@@ -13,7 +13,7 @@ membersRoutes.post('/members/:id', verifyToken, requiresBody, async(req, res) =>
         const {groupId} = groupMembersSchema.parse(req.body);
 
         const existingGroup = await db.orm.public.Group
-            .whereUnique({id: groupId})
+            .where({id: groupId})
             .first()
 
         if (!existingGroup) {
@@ -33,7 +33,7 @@ membersRoutes.post('/members/:id', verifyToken, requiresBody, async(req, res) =>
         }
         
         const User = await db.orm.public.User   
-            .whereUnique({id: id})
+            .where({id: id})
             .first()
 
         if (!User) {
@@ -41,7 +41,7 @@ membersRoutes.post('/members/:id', verifyToken, requiresBody, async(req, res) =>
         }
 
         const existingUser = await db.orm.public.GroupMember
-            .whereUnique({groupId: groupId, userId: id})
+            .where({groupId: groupId, userId: id})
             .first()
 
         if (existingUser) {
@@ -68,7 +68,7 @@ membersRoutes.delete('/members/:id', verifyToken, requiresBody, async (req, res)
         const {id} = membersSchema.parse(req.params);
 
         const Group = await db.orm.public.Group
-            .whereUnique({id: groupId})
+            .where({id: groupId})
             .first()
 
         if (!Group) {
@@ -76,7 +76,7 @@ membersRoutes.delete('/members/:id', verifyToken, requiresBody, async (req, res)
         }
 
         const Admin = await db.orm.public.GroupMember
-            .whereUnique({groupId: groupId, userId: req.user.id})
+            .where({groupId: groupId, userId: req.user.id})
             .first()
 
         if (!Admin) {
@@ -88,7 +88,7 @@ membersRoutes.delete('/members/:id', verifyToken, requiresBody, async (req, res)
         }
 
         const User = await db.orm.public.User   
-            .whereUnique({id: id})
+            .where({id: id})
             .first()
 
         if (!User) {
@@ -96,7 +96,7 @@ membersRoutes.delete('/members/:id', verifyToken, requiresBody, async (req, res)
         }
 
         const existingUser = await db.orm.public.GroupMember
-            .whereUnique({groupId: groupId, userId: id})
+            .where({groupId: groupId, userId: id})
             .first()
 
         if (!existingUser) {
@@ -116,7 +116,7 @@ membersRoutes.delete('/members/:id', verifyToken, requiresBody, async (req, res)
                 }
 
         await db.orm.public.GroupMember
-            .whereUnique({groupId: groupId, userId: id})
+            .where({groupId: groupId, userId: id})
             .delete()
 
         return res.status(200).json({message: `Member removed from the group successfully.`});  
@@ -129,6 +129,43 @@ membersRoutes.delete('/members/:id', verifyToken, requiresBody, async (req, res)
     }
 });
 
+membersRoutes.get('/members/:id', verifyToken, async (req, res) => {
+    try {
+        const {groupId} = membersSchema.parse(req.params);
+        
+        const Group = await db.orm.public.Group
+            .where({id: groupId})
+            .first()
+
+        if (!Group) {
+            return res.status(404).json({message: `Please send a valid group ID. A group with this id does not exist.`})
+        }
+
+        const Admin = await db.orm.public.GroupMember
+            .where({groupId: groupId, userId: req.user.id})
+            .first()
+
+        if (!Admin) {
+            return res.status(403).json({message: `You need to be a member of the given group`})
+        }
+
+        if (Admin.role !== 'ADMIN') {
+            return res.status(403).json({message: `You need to be an admin of the given group`})
+        }
+
+        const allMembers = await db.orm.public.GroupMember
+            .where({groupId: groupId})
+            .all()
+        
+        return res.status(200).json({message: `All members retrieved successfully of the ${Group.name} group`, allMembers: allMembers})
+
+    } catch (error) {
+        if (error instanceof z.ZodError) {
+            return res.status(400).json({message: `Validation failed ${error.message}`});
+        }
+        return res.status(500).json({message: `Error in GET /members/:id ${error.message}`})
+    }
+})
 export {membersRoutes};
 
 

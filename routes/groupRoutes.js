@@ -58,7 +58,7 @@ groupRoutes.delete('/group/:id/leave', verifyToken, async (req, res) => {
         const { id: groupId } = deleteById.parse({ id: req.params.id });
 
         const group = await db.orm.public.Group
-            .whereUnique({ id: groupId })
+            .where({ id: groupId })
             .first();
 
         if (!group) {
@@ -108,7 +108,7 @@ groupRoutes.delete('/group/:id', verifyToken, async(req, res) => {
         const userId = req.user.id
 
         const group = await db.orm.public.Group
-            .whereUnique({ id: groupId })
+            .where({ id: groupId })
             .first();
 
         if (!group) {
