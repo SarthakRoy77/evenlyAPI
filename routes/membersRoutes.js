@@ -10,7 +10,7 @@ const membersRoutes = express.Router()
 /**
  * Pass a group Id that is parsed by the ZOD schema 
  * 
- * @param {groupMembersSchema} groupId
+ * @param {Int} groupId
  * @returns {Group} 
  */
 async function groupCheck(groupId) {
