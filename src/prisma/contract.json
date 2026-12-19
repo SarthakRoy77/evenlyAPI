@@ -108,7 +108,11 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric@1",
-                  "kind": "scalar"
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
                 }
               },
               "updatedAt": {
@@ -208,7 +212,11 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric@1",
-                  "kind": "scalar"
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
                 }
               },
               "createdAt": {
@@ -765,7 +773,11 @@
                 "totalAmount": {
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
-                  "nullable": false
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -859,7 +871,11 @@
                 "amount": {
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
-                  "nullable": false
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -1332,7 +1348,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "b8f97dd880395739f0f7ac5f87670aeb3e971d687ce2df8c3106a5bd50782c61"
+    "storageHash": "affb6a076856c9505f3f55514c84b97b98d1237daeb1331da1fae39c486ed4c9"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

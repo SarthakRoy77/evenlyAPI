@@ -7,7 +7,7 @@ enum SplitStatus {
 
 enum GroupRole {
   ADMIN = "ADMIN"
-  MEMBER= "MEMBER"
+  MEMBER = "MEMBER"
 }
 
 model User {
@@ -17,7 +17,7 @@ model User {
   password     String
   name         String
   createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @default(now()) 
+  updatedAt    DateTime       @default(now())
   groups       GroupMember[]
   paidExpenses Expense[]      @relation("ExpensePayer")
   owedSplits   ExpenseSplit[] @relation("SplitDebtor")
@@ -47,35 +47,35 @@ model GroupMember {
 }
 
 model Expense {
-  id          Int            @id @default(autoincrement())
+  id          Int                  @id @default(autoincrement())
   title       String
-  totalAmount Decimal
-  currency    String         @default("INR")
+  totalAmount NumericString(12, 2)
+  currency    String               @default("INR")
   groupId     Int?
-  group       Group?         @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  group       Group?               @relation(fields: [groupId], references: [id], onDelete: SetNull)
   paidById    Int
-  paidBy      User           @relation("ExpensePayer", fields: [paidById], references: [id], onDelete: Restrict)
+  paidBy      User                 @relation("ExpensePayer", fields: [paidById], references: [id], onDelete: Restrict)
   splits      ExpenseSplit[]
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @default(now())
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @default(now())
 
   @@index([paidById])
   @@index([groupId])
 }
 
 model ExpenseSplit {
-  id         Int         @id @default(autoincrement())
+  id         Int                  @id @default(autoincrement())
   expenseId  Int
-  expense    Expense     @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  expense    Expense              @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   debtorId   Int
-  debtor     User        @relation("SplitDebtor", fields: [debtorId], references: [id], onDelete: Restrict)
+  debtor     User                 @relation("SplitDebtor", fields: [debtorId], references: [id], onDelete: Restrict)
   creditorId Int
-  creditor   User        @relation("SplitCreditor", fields: [creditorId], references: [id], onDelete: Restrict)
-  amount     Decimal
-  status     SplitStatus @default(UNSETTLED)
+  creditor   User                 @relation("SplitCreditor", fields: [creditorId], references: [id], onDelete: Restrict)
+  amount     NumericString(12, 2)
+  status     SplitStatus          @default(UNSETTLED)
   settledAt  DateTime?
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @default(now())
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @default(now())
 
   @@unique([expenseId, debtorId, creditorId])
   @@index([debtorId, status])
