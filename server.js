@@ -7,7 +7,6 @@ import {membersRoutes} from "./routes/membersRoutes.js";
 import {expenseRoutes} from './routes/expenseRoutes.js';
 import { settlementRoutes } from "./routes/settlementRoutes.js";
 import cors from 'cors'
-import { set } from "zod";
 
 dotenv.config({quiet: true});
 
