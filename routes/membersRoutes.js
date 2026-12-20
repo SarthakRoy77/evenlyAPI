@@ -115,16 +115,37 @@ membersRoutes.delete('/members/:id', verifyToken, requiresBody, async (req, res)
         }  
         
         if (existingUser.role === 'ADMIN') {
-                    const admins = await db.orm.public.GroupMember
-                        .where({groupId: groupId, role: 'ADMIN'})
-                        .all();
-        
-                    if (admins.length <= 1) {
-                        return res.status(400).json({
-                            message: "Cannot remove a admin.."
-                        });
-                    }
-                }
+            const admins = await db.orm.public.GroupMember
+                .where({groupId: groupId, role: 'ADMIN'})
+                .all();
+
+            if (admins.length <= 1) {
+                return res.status(400).json({
+                    message: "Cannot remove a admin.."
+                });
+            }
+        }
+
+        const groupExpenses = await db.orm.public.Expense
+            .where({groupId: groupId})
+            .all();
+        const groupExpenseIds = new Set(groupExpenses.map((e) => e.id));
+
+        const debtorSplits = await db.orm.public.ExpenseSplit
+            .where({debtorId: id, status: 'UNSETTLED'})
+            .all();
+        const creditorSplits = await db.orm.public.ExpenseSplit
+            .where({creditorId: id, status: 'UNSETTLED'})
+            .all();
+
+        const hasUnsettledInGroup = [...debtorSplits, ...creditorSplits]
+            .some((split) => groupExpenseIds.has(split.expenseId));
+
+        if (hasUnsettledInGroup) {
+            return res.status(409).json({
+                message: `Cannot remove member with UNSETTLED splits in this group.`
+            });
+        }
 
         await db.orm.public.GroupMember
             .where({groupId: groupId, userId: id})
@@ -172,5 +193,3 @@ membersRoutes.get('/members/:groupId', verifyToken, async (req, res) => {
     }
 })
 export {membersRoutes};
-
-

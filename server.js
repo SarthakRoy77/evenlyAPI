@@ -4,7 +4,10 @@ import {groupRoutes} from "./routes/groupRoutes.js"
 import dotenv from "dotenv";
 import cookies from 'cookie-parser';
 import {membersRoutes} from "./routes/membersRoutes.js";
+import {expenseRoutes} from './routes/expenseRoutes.js';
+import { settlementRoutes } from "./routes/settlementRoutes.js";
 import cors from 'cors'
+import { set } from "zod";
 
 dotenv.config({quiet: true});
 
@@ -20,8 +23,10 @@ app.use(
 );
 
 app.use('/api/v1', router);
-app.use('/api/v1', groupRoutes)
-app.use('/api/v1', membersRoutes)
+app.use('/api/v1', groupRoutes);
+app.use('/api/v1', membersRoutes);
+app.use('/api/v1', expenseRoutes);
+app.use('/api/v1', settlementRoutes)
 
 app.listen(process.env.PORT, () => {
     console.log(`Visit the server at http://localhost:${process.env.PORT}`);
