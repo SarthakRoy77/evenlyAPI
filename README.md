@@ -37,7 +37,15 @@ npx tsc
 Run the API on the `PORT` specified in `.env`:
 
 ```bash
-node server.js
+npm start
+```
+
+### Test the API's expense route
+
+Test the API with built in Jest and Supertest tests:
+
+```bash
+npm test
 ```
 
 ---
