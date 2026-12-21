@@ -14,5 +14,5 @@
   },
   "include": [
     "**/*.ts"
-  ]
+, "tests/expenseRoutes.test.js"  ]
 }
