@@ -10,6 +10,12 @@ A RESTful Node.js and Express (ES Modules) API for group management, expense spl
 
 * Install **Node.js** and **PostgreSQL** before running the project.
 
+#### Node.js Installation Link
+- Link: https://nodejs.org/en/download
+
+#### PostgreSQL Installation Link
+- Link: https://www.postgresql.org/download
+
 ### Installation
 
 ```bash
