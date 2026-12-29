@@ -17,7 +17,7 @@
   "scripts": {
     "contract:emit": "prisma contract emit",
     "start": "node server.js",
-    "test": "jest"
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.0-rc.28",
