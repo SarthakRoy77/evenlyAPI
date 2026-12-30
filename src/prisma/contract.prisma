@@ -6,8 +6,8 @@ enum SplitStatus {
 }
 
 enum GroupRole {
-  ADMIN = "ADMIN"
-  MEMBER = "MEMBER"
+  ADMIN
+  MEMBER
 }
 
 model User {
@@ -76,7 +76,6 @@ model ExpenseSplit {
   settledAt  DateTime?
   createdAt  DateTime             @default(now())
   updatedAt  DateTime             @default(now())
-
   @@unique([expenseId, debtorId, creditorId])
   @@index([debtorId, status])
   @@index([creditorId, status])

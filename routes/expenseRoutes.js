@@ -1,33 +1,19 @@
 import express from 'express';
-import { db } from '../dist/src/prisma/db.js';
-import { z } from 'zod';
-import { verifyToken } from '../middleware/verifyToken.js';
-import { requiresBody } from '../middleware/requiresBody.js';
-import { groupMembersSchema } from '../middleware/zodSchema/membersSchema.js';
-import { createExpenseBodySchema } from '../middleware/zodSchema/expenseSchema.js';
+import {db} from '../dist/src/prisma/db.js';
+import {z} from 'zod';
+import {verifyToken} from '../middleware/verifyToken.js';
+import {requiresBody} from '../middleware/requiresBody.js';
+import {groupMembersSchema} from '../middleware/zodSchema/membersSchema.js';
+import {createExpenseBodySchema} from '../middleware/zodSchema/expenseSchema.js';
+import { getGroupById } from '../utils/groupLookup.js';
 
 const expenseRoutes = express.Router();
-
-/**
- * Pass a group Id that is parsed by the ZOD schema
- *
- * @param {Int} groupId
- * @returns {Group}
- */
-async function groupCheck(groupId) {
-    const existingGroup = await db.orm.public.Group
-        .where({ id: groupId })
-        .first();
-
-    return existingGroup;
-}
 
 expenseRoutes.post('/expense/:groupId', verifyToken, requiresBody, async (req, res) => {
     try {
         const { groupId } = groupMembersSchema.parse(req.params);
 
-        const existingGroup = await groupCheck(groupId);
-        if (!existingGroup) {
+        if (!(await getGroupById(groupId))) {
             return res.status(404).json({ message: 'The groupId is invalid.' });
         }
 
@@ -104,8 +90,7 @@ expenseRoutes.get('/expenses/:groupId', verifyToken, async (req, res) => {
     try {
         const { groupId } = groupMembersSchema.parse(req.params);
 
-        const existingGroup = await groupCheck(groupId);
-        if (!existingGroup) {
+        if (!(await getGroupById(groupId))) {
             return res.status(404).json({ message: 'The groupId is invalid.' });
         }
 

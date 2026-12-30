@@ -1,110 +1,106 @@
 # evenlyAPI
 
-A RESTful Node.js and Express (ES Modules) API for group management, expense splitting, debt tracking, and manual settlements—built with PostgreSQL, Prisma ORM 8, Zod validation, `bcrypt`, and JWT `httpOnly` cookie authentication (no third-party payment gateway integration).
+A RESTful Node.js and Express (ES Modules) API for group management, expense splitting, debt tracking, and manual settlements. It uses PostgreSQL, Prisma ORM 8, Zod validation, `bcrypt`, and JWT authentication with an `httpOnly` cookie. It does not integrate with a payment gateway.
 
----
+## Requirements
 
-## Quick Setup & Running
+- Node.js
+- PostgreSQL
 
-### Prerequisites
+## Setup
 
-* Install **Node.js** and **PostgreSQL** before running the project.
-
-#### Node.js Installation Link
-- Link: https://nodejs.org/en/download
-
-#### PostgreSQL Installation Link
-- Link: https://www.postgresql.org/download
-
-### Installation
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-### Database & Build
+Copy `.env.example` to `.env` and set the values for your local environment. See [Environment variables](#environment-variables).
 
-Update the schema and apply migrations with Prisma ORM 8 Release Candidate:
+Emit the Prisma contract, plan/apply database migrations, and compile the TypeScript sources:
 
 ```bash
-npx prisma contract emit
+npm run contract:emit
 npx prisma migration plan
 npx prisma db migrate
-```
-
-If your project includes compiled TypeScript artifacts under `dist/`, run:
-
-```bash
 npx tsc
 ```
 
-### Start the Server
-
-Run the API on the `PORT` specified in `.env`:
+Start the API:
 
 ```bash
 npm start
 ```
 
-### Test the API's expense route
-
-Test the API with built in Jest and Supertest tests:
+Run the Jest and Supertest suites:
 
 ```bash
 npm test
 ```
 
----
+## Environment variables
 
-## Environment Variables (`.env`)
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string used by Prisma. |
+| `JWT_SECRET_KEY` | Secret used to sign and verify JWTs. |
+| `PORT` | Port for the HTTP server. |
+| `NODE_ENV` | Set to `production` to enable the secure cookie flag. |
+| `CLIENT_URL` | CORS origin allowed to send credentials; defaults to `http://localhost:5173`. |
 
-Configure these variables before starting the server:
+## API endpoints
 
-* `PORT` — Port number the Express server listens on
-* `JWT_SECRET_KEY` — Secret key used to sign and verify JWT tokens
-* `NODE_ENV` — Environment mode (for example, `development` or `production`; controls `httpOnly`/secure cookie flags and dev-only routes)
-* `DATABASE_URL` — PostgreSQL connection string used by Prisma ORM 8
+All routes are mounted under `/api/v1`.
 
----
+### Authentication
 
-## Project Structure (In Progress)
+| Method and path | Description |
+| --- | --- |
+| `POST /register` | Validate registration details, hash the password, and create a user. |
+| `POST /login` | Authenticate with username and password, then set the token cookie. |
+| `POST /login/:id` | Authenticate with user ID and password, then set the token cookie. |
+| `DELETE /logout` | Clear the token cookie; a token cookie must be present. |
 
-* `server.js` — Application entry point (`cors`, `cookie-parser`, Express router mounting)
-* `routes/` — Modular Express route handlers:
-  * Auth routes (registration, login, logout)
-  * `groupRoutes.js` — Group creation, listing, leaving, and deletion
-  * `membersRoutes.js` — Group member administration and role-based `ADMIN` checks
-  * Expense & split routes — Transactional expense creation, split/rounding-remainder handling, unsettled debt queries, and manual settlements
-* `middleware/` — Request validation and auth middleware (`requiresBody.js`, `verifyToken.js`, and Zod schemas under `zodSchema/`)
-* `dist/src/prisma/db.js` — Database/ORM client instance
+### Groups and members
 
----
+| Method and path | Description |
+| --- | --- |
+| `POST /group` | Create a group; the creator becomes an `ADMIN`. |
+| `GET /group` | List groups the authenticated user belongs to. |
+| `DELETE /group/:id/leave` | Leave a group unless doing so would remove its last admin. |
+| `DELETE /group/:id` | Delete a group as one of its admins. |
+| `POST /members/:id` | Add a user to the group ID supplied in the request body; requires an admin. |
+| `DELETE /members/:id` | Remove a user from the group ID supplied in the request body; requires an admin and rejects removal when the user has unsettled splits in that group. |
+| `GET /members/:groupId` | List the members of a group. |
 
-## Data Model Overview (Prisma ORM 8)
+### Expenses and settlements
 
-* **Relational Models:** `User`, `Group`, `GroupMember`, `Expense`, and `ExpenseSplit`
-* **Financial Precision:** `Decimal` types and status enums to track ledger transitions, rounding remainders, unsettled debts, and manual settlements
-* **Indexes:** Verified against Prisma migrations
+| Method and path | Description |
+| --- | --- |
+| `POST /expense/:groupId` | Create an expense and its splits; requires a group admin. |
+| `GET /expenses/:groupId` | List group expenses with their splits. |
+| `DELETE /expense/:expenseId` | Delete an expense when none of its splits have been settled. |
+| `PATCH /settle/:splitId` | Settle a split as its creditor or a group admin. |
+| `GET /settlements/:groupId` | List unsettled splits in a group. |
 
----
+Routes that access group data require authentication and group membership, with admin-only actions noted above. Successful responses use `200` or `201`; validation, authorization, missing-resource, and conflict errors return `4xx` responses.
 
-## Endpoints Built So Far
+## Data model
 
-### Auth Routes
+The Prisma contract defines `User`, `Group`, `GroupMember`, `Expense`, and `ExpenseSplit` models. Expense splits track debtor, creditor, amount, settlement status, and settlement time.
 
-* `POST /register` — Validates body with `userSchema`, hashes password with `bcrypt`, creates a user, and returns sanitized user data (`201`).
-* `POST /login` — Validates credentials (`username` and `password`), checks existing login cookie, verifies password, signs a 1-hour JWT, and sets an `httpOnly` `token` cookie (`200`).
-* `POST /login/:id` — Validates `id` and `password` (`loginByIdSchema`), authenticates by user ID, signs a 1-hour JWT, and sets the `token` cookie (`200`). *(For local development convenience.)*
-* `DELETE /logout` — Protected by `verifyToken`; clears the `token` cookie (`200`).
+## Project structure
 
-### Group Routes
-
-* `POST /group` — Protected by `verifyToken` and `requiresBody`; validates `name` with `groupSchema` and creates a group with the creator added as `ADMIN` (`201`).
-* `GET /group` — Protected by `verifyToken`; returns all groups where the authenticated user is a member (`200`).
-* `DELETE /group/:id/leave` — Protected by `verifyToken`; validates `id` (`deleteById`), verifies group existence and membership, guards against leaving as the last `ADMIN`, and removes the user's membership (`200`).
-* `DELETE /group/:id` — Protected by `verifyToken`; validates `id` (`deleteById`), confirms the requester is a group `ADMIN`, removes group memberships, and deletes the group (`200`).
-
-### Planned / In-Progress Routes
-
-* **Members (`membersRoutes.js`)** — Add, list, update roles, and remove group members under `ADMIN` checks.
-* **Expenses & Splits** — Atomic `prisma.$transaction` expense creation, equal/custom split calculation with remainder distribution, balance/debt summaries, and manual settlement endpoints.
+```text
+evenlyAPI/
+├── dist/                 # Compiled TypeScript output and Prisma client
+├── middleware/           # Authentication, request checks, and Zod schemas
+├── migrations/           # Database migrations
+├── routes/               # Express route handlers
+├── src/                  # TypeScript source, including the Prisma contract
+├── tests/                # Jest and Supertest API tests
+├── utils/                # Shared route utilities
+├── app.js                # Express middleware and route mounting
+├── server.js             # HTTP server entry point
+└── prisma.config.ts      # Prisma configuration
+```

@@ -85,16 +85,13 @@ settlementRoutes.get('/settlements/:groupId', verifyToken, async (req, res) => {
             return res.status(403).json({ message: 'You are not a part of this group.' });
         }
 
-        const expenses = await db.orm.public.Expense
-            .where({ groupId })
-            .all();
-        const expenseIds = new Set(expenses.map((e) => e.id));
-
-        const unsettled = await db.orm.public.ExpenseSplit
+        const expenseIds = new Set(
+            (await db.orm.public.Expense.where({ groupId }).all()).map((expense) => expense.id)
+        );
+        const groupUnsettled = (await db.orm.public.ExpenseSplit
             .where({ status: 'UNSETTLED' })
-            .all();
-
-        const groupUnsettled = unsettled.filter((s) => expenseIds.has(s.expenseId));
+            .all())
+            .filter((split) => expenseIds.has(split.expenseId));
 
         return res.status(200).json({ unsettledSplits: groupUnsettled });
     } catch (error) {

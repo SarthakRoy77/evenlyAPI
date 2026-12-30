@@ -1,35 +1,19 @@
 import express from 'express'
 import {db} from '../dist/src/prisma/db.js'
 import {z} from 'zod'
-import { verifyToken } from '../middleware/verifyToken.js'
-import { membersSchema, groupMembersSchema } from '../middleware/zodSchema/membersSchema.js'
+import {verifyToken} from '../middleware/verifyToken.js'
+import {groupMembersSchema, membersSchema} from '../middleware/zodSchema/membersSchema.js'
 import {requiresBody} from '../middleware/requiresBody.js'
+import {getGroupById} from '../utils/groupLookup.js'
 
 const membersRoutes = express.Router()
-
-/**
- * Pass a group Id that is parsed by the ZOD schema 
- * 
- * @param {Int} groupId
- * @returns {Group} 
- */
-async function groupCheck(groupId) {
-    const existingGroup = await db.orm.public.Group
-            .where({id: groupId})
-            .first()
-
-    return existingGroup
-}
-
 
 membersRoutes.post('/members/:id', verifyToken, requiresBody, async(req, res) => {
     try {
         const {id} = membersSchema.parse(req.params);
         const {groupId} = groupMembersSchema.parse(req.body);
 
-       const existingGroup = await groupCheck(groupId)
-
-        if (!existingGroup) {
+        if (!(await getGroupById(groupId))) {
             return res.status(404).json({message: `Group Id is not valid. Please enter a valid group ID.`})
         }
 
@@ -80,9 +64,7 @@ membersRoutes.delete('/members/:id', verifyToken, requiresBody, async (req, res)
         const {groupId} = groupMembersSchema.parse(req.body);
         const {id} = membersSchema.parse(req.params);
 
-        const existingGroup = await groupCheck(groupId)
-
-        if (!existingGroup) {
+        if (!(await getGroupById(groupId))) {
             return res.status(404).json({message: `Please send a valid group ID. A group with this id does not exist.`})
         }
 
@@ -165,9 +147,9 @@ membersRoutes.get('/members/:groupId', verifyToken, async (req, res) => {
     try {
         const { groupId } = groupMembersSchema.parse(req.params);
         
-        const existingGroup = await groupCheck(groupId)
+        const group = await getGroupById(groupId)
 
-        if (!existingGroup) {
+        if (!group) {
             return res.status(404).json({message: `Please send a valid group ID. A group with this id does not exist.`})
         }
 
@@ -183,7 +165,7 @@ membersRoutes.get('/members/:groupId', verifyToken, async (req, res) => {
             .where({groupId: groupId})
             .all()
         
-        return res.status(200).json({message: `All members retrieved successfully of the ${existingGroup.name} group`, allMembers: allMembers})
+        return res.status(200).json({message: `All members retrieved successfully of the ${group.name} group`, allMembers})
 
     } catch (error) {
         if (error instanceof z.ZodError) {

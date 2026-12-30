@@ -33,6 +33,17 @@ function generateToken(user) {
     return jwt.sign(payload, process.env.JWT_SECRET_KEY, { expiresIn: "1h" });
 }
 
+async function completeLogin(user, password, res) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+        return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
+    }
+
+    const token = generateToken(user);
+    res.cookie('token', token, COOKIE_OPTIONS);
+
+    return res.status(200).json({ message: `Welcome ${user.name}` });
+}
+
 router.post("/register", requiresBody, async (req, res) => {
     try {
         const { username, password, name, email } = userSchema.parse(req.body);
@@ -71,22 +82,7 @@ router.post('/login', requiresBody, async (req, res) => {
 
         const user = await db.orm.public.User.where({ username }).first();
 
-        if (!user) {
-            return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
-        }
-
-        const isPasswordValid = await bcrypt.compare(password, user.password);
-
-        if (!isPasswordValid) {
-            return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
-        }
-
-        const token = generateToken(user);
-
-        res.cookie('token', token, COOKIE_OPTIONS);
-        
-        res.status(200).json({ message: `Welcome ${user.name}`});
-
+        return await completeLogin(user, password, res);
     } catch (error) {
         if (error instanceof z.ZodError) {
             return res.status(400).json({message: `Validation failed ${error.message}`})
@@ -113,25 +109,10 @@ router.post('/login/:id', requiresBody, async (req, res) => {
             return res.status(400).json({ message: "Password is required in the request body." });
         }
 
-        const credentials = loginByIdSchema.parse({ id, password });
+        const { id: userId } = loginByIdSchema.parse({ id, password });
 
-        const user = await db.orm.public.User.where({ id: credentials.id }).first();
-
-        if (!user) {
-            return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
-        }
-
-        const isPasswordValid = await bcrypt.compare(password, user.password);
-
-        if (!isPasswordValid) {
-            return res.status(401).json({ message: "Username or password is incorrect. Please check your credentials." });
-        }
-
-        const token = generateToken(user);
-
-        res.cookie('token', token, COOKIE_OPTIONS);
-
-        res.status(200).json({ message: `Welcome ${user.name}` });
+        const user = await db.orm.public.User.where({ id: userId }).first();
+        return await completeLogin(user, password, res);
     } catch (error) {
          if (error instanceof z.ZodError) {
             return res.status(400).json({message: `Validation failed ${error.message}`})
